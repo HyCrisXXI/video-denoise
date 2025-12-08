@@ -25,13 +25,37 @@ A powerful desktop tool to extract clean, high-resolution backgrounds from video
 
 ## Installation
 
-1.  **Clone the repository**:
+1. **Clone the repository**:
     ```bash
     git clone https://github.com/HyCrisXXI/video-denoise.git
     cd video-denoise
     ```
 
-2.  **Install dependencies**:
+2. **Create and activate the virtual environment**
+
+    If the `.venv` folder doesn't exist, create it:
+
+    * **Windows:**
+        ```powershell
+        python -m venv .venv
+        ```
+    * **macOS / Linux:**
+        ```bash
+        python3 -m venv .venv
+        ```
+
+    Then, activate the virtual environment:
+
+    * **Windows (PowerShell):**
+        ```powershell
+        .\.venv\Scripts\Activate.ps1
+        ```
+    * **macOS / Linux:**
+        ```bash
+        source .venv/bin/activate
+        ```
+
+3. **Install dependencies**:
     ```bash
     pip install -r requirements.txt
     ```
