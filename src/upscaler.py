@@ -4,6 +4,10 @@ import requests
 from cv2 import dnn_superres
 
 class AIUpscaler:
+    """
+    Handles AI-based image upscaling using OpenCV's DNN Super Resolution module.
+    Supports download and execution of standard models like FSRCNN and EDSR.
+    """
     MODELS = {
         "fsrcnn": {
             "url": "https://github.com/Saafke/FSRCNN_Tensorflow/raw/master/models/FSRCNN_x4.pb",
@@ -20,39 +24,49 @@ class AIUpscaler:
     }
 
     def __init__(self, model_type="fsrcnn", models_dir="models"):
+        # Select configuration based on type, default to FSRCNN if not found
         self.config = self.MODELS.get(model_type, self.MODELS["fsrcnn"])
-        self.models_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), models_dir)
+        
+        # Models are stored in the project root/models, so we go one level up from src/
+        self.models_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", models_dir)
         self.model_path = os.path.join(self.models_dir, self.config["name"])
+        
         self._ensure_model_exists()
         
-        print(f"Propagando modelo IA ({model_type}) desde: {self.model_path}")
+        print(f"Loading AI Model ({model_type}) from: {self.model_path}")
+        
+        # Initialize OpenCV DNN SuperRes
         self.sr = dnn_superres.DnnSuperResImpl_create()
         self.sr.readModel(self.model_path)
         self.sr.setModel(self.config["algo"], self.config["scale"])
 
     def _ensure_model_exists(self):
+        """
+        Checks if the model file exists locally. If not, it downloads it from the source.
+        This ensures the app is portable and doesn't require manual file placement.
+        """
         if not os.path.exists(self.models_dir):
             os.makedirs(self.models_dir)
             
         if not os.path.exists(self.model_path):
-            print(f"Descargando modelo de IA ({self.config['name']})... Esto puede tardar unos segundos.")
-            print(f"URL: {self.config['url']}")
+            print(f"Downloading AI Model ({self.config['name']})... This may take a few seconds.")
+            print(f"Source URL: {self.config['url']}")
             try:
                 response = requests.get(self.config['url'], stream=True)
                 response.raise_for_status()
                 with open(self.model_path, 'wb') as f:
                     for chunk in response.iter_content(chunk_size=8192):
                         f.write(chunk)
-                print("Descarga completada.")
+                print("Download completed successfully.")
             except Exception as e:
-                print(f"Error descargando el modelo: {e}")
+                print(f"Error downloading model: {e}")
                 raise e
 
     def upscale(self, image):
         """
         Upscales the given image (numpy array) using the loaded AI model.
-        Returns the upscaled image.
+        Returns the upscaled image as a numpy array.
         """
-        print("Iniciando upscaling con IA... (puede tardar un poco)")
+        print("Starting AI Upscaling... (this might take a while depending on hardware)")
         result = self.sr.upsample(image)
         return result

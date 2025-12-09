@@ -1,79 +1,63 @@
-# Video Frame Denoise & Background Extractor
+# Frame Denoise Tool Suite
 
-A powerful desktop tool to extract clean, high-resolution backgrounds from video frames. It uses computer vision algorithms to stabilize camera movement (even with zoom!) and remove moving objects (like snow, rain, or people), resulting in a pristine static image.
+A professional desktop application designed to extract pristine, high-resolution static backgrounds from video sequences. It combines computer vision algorithms for stabilization with state-of-the-art AI upscaling to separate static backgrounds from moving elements (such as snow, rain, or crowds).
 
-## Features
+![Status](https://img.shields.io/badge/Status-Active-success)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-*   **Advanced Stabilization**: Uses **SIFT** features + **RANSAC** + **Homography** to perfectly align frames, even with complex camera zooms and rotations.
-*   **Smart Zoom Handling**:
-    *   **Zoom In Mode**: Preserves maximum resolution by anchoring to the last frame.
-    *   **Zoom Out Mode**: Anchors to the first frame.
-*   **Object Removal**: Applies **Temporal Median Filtering** to remove moving elements (particles, pedestrians, cars), leaving only the static background.
-*   **High-Quality Output**: Uses **Lanczos-4 Interpolation** for professional-grade sharpness.
-*   **Modern GUI**:
-    *   Built with **CustomTkinter** for a premium "Glass" look (Windows 11 style).
-    *   Dark Mode interface.
-    *   Real-time progress logging.
-    *   Threaded processing (doesn't freeze the app).
+## ✨ Key Features
 
-## Tech Stack
+*   **Extraction & Denoising**:
+    *   **Advanced Stabilization**: Utilizes SIFT features + RANSAC Homography to perfectly align frames, handling complex camera zooms and rotations.
+    *   **Artifact Removal**: Applies Temporal Median Filtering to remove moving objects particles, resulting in a clean background.
+*   **AI Upscaling**:
+    *   **RealESRGAN (NCNN)**: Integrated support for high-fidelity anime and texture upscaling (4x).
+    *   **Standard Models**: Includes FSRCNN and EDSR for versatility.
+*   **Post-Processing**:
+    *   **Smart Sharpening**: Enhanced Unsharp Masking technique.
+    *   **Adaptive HDR**: CLAHE-based local contrast enhancement.
+*   **Modern Interface**:
+    *   Bilingual support (**English / Spanish**).
+    *   Sleek Dark Mode GUI using CustomTkinter.
+    *   Multi-threaded architecture for smooth performance.
 
-*   **Python 3.10+**
-*   **OpenCV Connect**: Computer Vision Core (Scale-Invariant Feature Transform, Warping).
-*   **NumPy**: Matrix operations for high-performance pixel stacking.
-*   **CustomTkinter**: Modern UI wrapper for Tcl/Tk.
+## 🚀 Quick Start
 
-## Installation
+### Installation
 
-1. **Clone the repository**:
+1.  **Clone the repository**:
     ```bash
     git clone https://github.com/HyCrisXXI/video-denoise.git
     cd video-denoise
     ```
 
-2. **Create and activate the virtual environment**
+2.  **Set up the environment**:
+    ```bash
+    # Windows (PowerShell)
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    ```
 
-    If the `.venv` folder doesn't exist, create it:
-
-    * **Windows:**
-        ```powershell
-        python -m venv .venv
-        ```
-    * **macOS / Linux:**
-        ```bash
-        python3 -m venv .venv
-        ```
-
-    Then, activate the virtual environment:
-
-    * **Windows (PowerShell):**
-        ```powershell
-        .\.venv\Scripts\Activate.ps1
-        ```
-    * **macOS / Linux:**
-        ```bash
-        source .venv/bin/activate
-        ```
-
-3. **Install dependencies**:
+3.  **Install dependencies**:
     ```bash
     pip install -r requirements.txt
     ```
 
-## Usage
+### Usage
 
-1.  **Extract Frames**: First, convert your video into a sequence of images (frames). You can use FFMPEG or any online tool.
-2.  **Run the App**:
-    ```bash
-    python gui.py
-    ```
-3.  **In the App**:
-    *   **Select Input**: Choose the folder containing your extracted frames.
-        > **Note**: Ensure your files are named sequentially (e.g., `frame_001.png`, `frame_002.png`) so the tool processes them in the correct order.
-    *   **Zoom Mode**: Toggle "Zoom In" if the camera gets closer, or "Zoom Out" if it pulls back.
-    *   **Process**: Click "PROCESAR". The AI will align and clean the images.
-    *   **Save**: When finished, a dialog will appear to save your clean PNG.
+Run the application:
+```bash
+python main.py
+```
 
-## Troubleshooting
+1.  **Tab 1: Extractor**: Select a folder of video frames. The tool will align them (handling zoom in/out) and generate a clean median frame.
+2.  **Tab 2: AI Upscale**: Enhance the resolution of your result using specialized AI models.
+3.  **Tab 3: Enhance**: Apply final polish with sharpness and HDR filters.
 
-*   **Windows Security**: If saving to "Documents" fails, try saving to a non-protected folder like "Desktop" or your Project folder, or allow `python.exe` in Windows Ransomware Protection.
+## 🛠️ Tech Stack
+
+*   **Core**: Python 3.10+, NumPy
+*   **Computer Vision**: OpenCV (Sift, Homography, Lanczos4)
+*   **AI/ML**: RealESRGAN (NCNN Vulkan), OpenCV DNN
+*   **UI**: CustomTkinter
