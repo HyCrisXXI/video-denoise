@@ -74,7 +74,7 @@ class AnimeUpscaler:
         if not os.path.exists(self.exe_path):
             raise Exception("Critical Error: Executable not found after extraction.")
 
-    def upscale(self, input_path, output_path, model="realesrgan-x4plus-anime", log_callback=print):
+    def upscale(self, input_path, output_path, model="realesrgan-x4plus-anime", target_height=0, log_callback=print):
         """
         Runs the upscaler on a specific file using the external executable.
         
@@ -125,4 +125,29 @@ class AnimeUpscaler:
         if not os.path.exists(output_path):
             raise Exception("Process finished but output file was not generated.")
             
+        # --- Resizing Logic (Post-Upscale) ---
+        if target_height > 0:
+            try:
+                import cv2
+                
+                img = cv2.imread(output_path)
+                if img is None:
+                    log_callback("Warning: Could not read upscaled image for resizing.")
+                    return output_path
+                
+                h, w = img.shape[:2]
+                if h != target_height:
+                    # Calculate new width to preserve aspect ratio
+                    aspect_ratio = w / h
+                    new_width = int(target_height * aspect_ratio)
+                    
+                    log_callback(f"Resizing from {w}x{h} to {new_width}x{target_height}...")
+                    
+                    # INTER_AREA is best for downscaling
+                    resized_img = cv2.resize(img, (new_width, target_height), interpolation=cv2.INTER_AREA)
+                    cv2.imwrite(output_path, resized_img)
+                    
+            except Exception as e:
+                log_callback(f"Warning: Resize failed: {e}")
+                
         return output_path

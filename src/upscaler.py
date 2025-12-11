@@ -62,11 +62,20 @@ class AIUpscaler:
                 print(f"Error downloading model: {e}")
                 raise e
 
-    def upscale(self, image):
+    def upscale(self, image, target_height=0):
         """
         Upscales the given image (numpy array) using the loaded AI model.
         Returns the upscaled image as a numpy array.
         """
         print("Starting AI Upscaling... (this might take a while depending on hardware)")
         result = self.sr.upsample(image)
+        
+        if target_height > 0:
+            h, w = result.shape[:2]
+            if h != target_height:
+                aspect_ratio = w / h
+                new_width = int(target_height * aspect_ratio)
+                print(f"Resizing output from {w}x{h} to {new_width}x{target_height}...")
+                result = cv2.resize(result, (new_width, target_height), interpolation=cv2.INTER_AREA)
+        
         return result

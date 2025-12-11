@@ -108,7 +108,18 @@ class ModernDenoiseApp(ctk.CTk):
         self.lbl_denoise_folder.configure(text=loc.get("label_frames_folder"))
         self.entry_denoise.configure(placeholder_text=loc.get("placeholder_folder"))
         self.btn_browse_denoise.configure(text=loc.get("browse"))
-        self.update_zoom_label() # Updates switch text
+        
+        # Update OptionMenu values with the selected language
+        current_val = self.mode_selector.get()
+        new_values = [loc.get("zoom_in"), loc.get("zoom_out"), "Static Camera"]
+        self.mode_selector.configure(values=new_values)
+        
+        # Maintain selection if possible, otherwise default to "Zoom In"
+        if current_val == "Static Camera":
+            self.mode_selector.set("Static Camera")
+        elif current_val not in new_values:
+            self.mode_selector.set(new_values[0])
+            
         self.btn_denoise.configure(text=loc.get("btn_process_denoise"))
         
         # Upscale Tab
@@ -144,7 +155,6 @@ class ModernDenoiseApp(ctk.CTk):
         tab.grid_rowconfigure(3, weight=1)
 
         self.folder_input = ctk.StringVar()
-        self.zoom_in = ctk.BooleanVar(value=True)
 
         # 1. Input
         self.lbl_denoise_folder = ctk.CTkLabel(tab, text=loc.get("label_frames_folder"), font=self.FONTS["label"], text_color=self.COLORS["text_label"])
@@ -163,8 +173,18 @@ class ModernDenoiseApp(ctk.CTk):
         action_frame = ctk.CTkFrame(tab, fg_color="transparent")
         action_frame.grid(row=2, column=0, sticky="ew", padx=10, pady=15)
         
-        self.chk_zoom = ctk.CTkSwitch(action_frame, text=loc.get("zoom_in"), variable=self.zoom_in, font=self.FONTS["entry"], progress_color=self.COLORS["accent"], command=self.update_zoom_label)
-        self.chk_zoom.pack(side="left")
+        # Camera Mode Selector        
+        self.camera_modes = [loc.get("zoom_in"), loc.get("zoom_out"), "Static Camera"]
+        self.mode_selector = ctk.CTkOptionMenu(
+            action_frame, 
+            values=self.camera_modes,
+            width=150,
+            fg_color=self.COLORS["input_bg"],
+            button_color=self.COLORS["accent"],
+            button_hover_color=self.COLORS["accent_hover"]
+        )
+        self.mode_selector.set(self.camera_modes[0])
+        self.mode_selector.pack(side="left")
         
         self.btn_denoise = ctk.CTkButton(action_frame, text=loc.get("btn_process_denoise"), command=self.start_denoise, width=140, height=40, font=self.FONTS["button"], fg_color=self.COLORS["accent"], hover_color=self.COLORS["accent_hover"])
         self.btn_denoise.pack(side="right")
@@ -174,9 +194,7 @@ class ModernDenoiseApp(ctk.CTk):
         self.log_denoise_box.grid(row=3, column=0, sticky="nsew", padx=10, pady=(0, 10))
         self.log_denoise(loc.get("log_denoise_ready"))
 
-    def update_zoom_label(self):
-        self.chk_zoom.configure(text=loc.get("zoom_in") if self.zoom_in.get() else loc.get("zoom_out"))
-
+        
     def browse_denoise_input(self):
         d = filedialog.askdirectory()
         if d: self.folder_input.set(d)
@@ -198,8 +216,20 @@ class ModernDenoiseApp(ctk.CTk):
 
     def run_denoise(self, in_folder):
         try:
+            mode_str = self.mode_selector.get()
+            
+            # Map selected mode string to flags
+            is_static = (mode_str == "Static Camera")
+            is_zoom_in = (mode_str == loc.get("zoom_in"))
+            
             if os.path.exists(self.temp_output_denoise): os.remove(self.temp_output_denoise)
-            denoise_engine.process_images(in_folder, self.temp_output_denoise, self.zoom_in.get(), log_callback=lambda m: self.after(0, self.log_denoise, m))
+            denoise_engine.process_images(
+                in_folder, 
+                self.temp_output_denoise, 
+                zoom_in=is_zoom_in, 
+                static_mode=is_static, 
+                log_callback=lambda m: self.after(0, self.log_denoise, m)
+            )
             self.after(0, lambda: self.save_result(self.temp_output_denoise, f"{os.path.basename(in_folder)}_cleaned.png", self.log_denoise))
         except Exception as e:
             self.after(0, self.log_denoise, loc.get("error") + str(e))
@@ -234,8 +264,20 @@ class ModernDenoiseApp(ctk.CTk):
         action_frame = ctk.CTkFrame(tab, fg_color="transparent")
         action_frame.grid(row=2, column=0, sticky="ew", padx=10, pady=15)
         
-        self.lbl_model = ctk.CTkLabel(action_frame, text=loc.get("label_model"), font=self.FONTS["label"], text_color=self.COLORS["text_label"])
-        self.lbl_model.pack(side="left", padx=(0, 10))
+        # Right Side: Upscale Button (Moved first to pack right)
+        self.btn_upscale = ctk.CTkButton(action_frame, text=loc.get("btn_upscale"), command=self.start_upscale, width=180, height=50, font=self.FONTS["button"], fg_color=self.COLORS["accent_ai"], hover_color=self.COLORS["accent_ai_hover"])
+        self.btn_upscale.pack(side="right", padx=(10, 0))
+
+        # Left Side: Settings container
+        settings_frame = ctk.CTkFrame(action_frame, fg_color="transparent")
+        settings_frame.pack(side="left", fill="x", expand=True)
+
+        # Row 1: Model
+        model_row = ctk.CTkFrame(settings_frame, fg_color="transparent")
+        model_row.pack(fill="x", pady=(0, 5))
+
+        self.lbl_model = ctk.CTkLabel(model_row, text=loc.get("label_model"), font=self.FONTS["label"], text_color=self.COLORS["text_label"], width=70, anchor="w")
+        self.lbl_model.pack(side="left", padx=(0, 5))
         
         models = [
             loc.get("model_anime"),
@@ -243,11 +285,25 @@ class ModernDenoiseApp(ctk.CTk):
             loc.get("model_fsrcnn"),
             loc.get("model_edsr")
         ]
-        self.model_selector = ctk.CTkOptionMenu(action_frame, values=models, width=200, fg_color=self.COLORS["input_bg"], button_color=self.COLORS["accent_ai"], button_hover_color=self.COLORS["accent_ai_hover"])
+        self.model_selector = ctk.CTkOptionMenu(model_row, values=models, width=200, fg_color=self.COLORS["input_bg"], button_color=self.COLORS["accent_ai"], button_hover_color=self.COLORS["accent_ai_hover"])
         self.model_selector.pack(side="left")
+
+        # Row 2: Resolution
+        res_row = ctk.CTkFrame(settings_frame, fg_color="transparent")
+        res_row.pack(fill="x")
+
+        self.lbl_res = ctk.CTkLabel(res_row, text="Out Res:", font=self.FONTS["label"], text_color=self.COLORS["text_label"], width=70, anchor="w")
+        self.lbl_res.pack(side="left", padx=(0, 5))
         
-        self.btn_upscale = ctk.CTkButton(action_frame, text=loc.get("btn_upscale"), command=self.start_upscale, width=180, height=40, font=self.FONTS["button"], fg_color=self.COLORS["accent_ai"], hover_color=self.COLORS["accent_ai_hover"])
-        self.btn_upscale.pack(side="right")
+        self.res_selector = ctk.CTkOptionMenu(
+            res_row, 
+            values=["Auto (4x)", "2160p (4k)", "1440p (QHD)", "1080p (FHD)"], 
+            width=200, 
+            fg_color=self.COLORS["input_bg"], 
+            button_color=self.COLORS["accent_ai"], 
+            button_hover_color=self.COLORS["accent_ai_hover"]
+        )
+        self.res_selector.pack(side="left")
 
         # 3. Log
         self.log_ai_box = ctk.CTkTextbox(tab, fg_color=self.COLORS["log_bg"], text_color=self.COLORS["text_log_ai"], font=self.FONTS["log"])
@@ -278,9 +334,17 @@ class ModernDenoiseApp(ctk.CTk):
         self.btn_upscale.configure(state="disabled", text=loc.get("processing"))
         self.log_ai_box.delete("1.0", "end")
         self.log_ai(loc.get("log_upscale_start", model_key))
-        threading.Thread(target=self.run_upscale, args=(in_file, model_key)).start()
+        
+        # Parse Resolution
+        res_str = self.res_selector.get()
+        target_height = 0
+        if "2160p" in res_str: target_height = 2160
+        elif "1440p" in res_str: target_height = 1440
+        elif "1080p" in res_str: target_height = 1080
+        
+        threading.Thread(target=self.run_upscale, args=(in_file, model_key, target_height)).start()
 
-    def run_upscale(self, in_file, model_key):
+    def run_upscale(self, in_file, model_key, target_height=0):
         try:
             # External RealESRGAN (Anime or General)
             if model_key in ["anime", "general"]:
@@ -293,7 +357,13 @@ class ModernDenoiseApp(ctk.CTk):
                 
                 if os.path.exists(self.temp_output_upscale): os.remove(self.temp_output_upscale)
                 
-                anime_ai.upscale(in_file, self.temp_output_upscale, model=ncnn_model_name, log_callback=lambda m: self.after(0, self.log_ai, m))
+                anime_ai.upscale(
+                    in_file, 
+                    self.temp_output_upscale, 
+                    model=ncnn_model_name, 
+                    target_height=target_height,
+                    log_callback=lambda m: self.after(0, self.log_ai, m)
+                )
                 
                 self.after(0, self.log_ai, loc.get("success"))
                 self.after(0, lambda: self.save_result(self.temp_output_upscale, f"{os.path.basename(in_file).split('.')[0]}_{model_key}4x.png", self.log_ai))
@@ -306,7 +376,7 @@ class ModernDenoiseApp(ctk.CTk):
                 
                 ai = upscaler.AIUpscaler(model_type=model_key)
                 self.after(0, self.log_ai, loc.get("processing"))
-                result = ai.upscale(img)
+                result = ai.upscale(img, target_height=target_height)
                 
                 if os.path.exists(self.temp_output_upscale): os.remove(self.temp_output_upscale)
                 cv2.imwrite(self.temp_output_upscale, result)
