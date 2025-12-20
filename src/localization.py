@@ -24,6 +24,14 @@ class LocalizationManager:
                 "invalid_file": "ERROR: Invalid file.",
                 "zoom_in": "Zoom In",
                 "zoom_out": "Zoom Out",
+                
+                # Tab 4: Convert
+                "tab_convert": "4. Convert to JPG",
+                "label_convert_img": "SELECT IMAGE:",
+                "label_quality": "Quality (0-100):",
+                "btn_convert": "CONVERT",
+                "log_convert_ready": "Select image and quality.",
+                "log_convert_start": "--- CONVERTING ---",
 
                 # Tab 1: Denoise
                 "label_frames_folder": "FRAME FOLDER:",
@@ -79,6 +87,14 @@ class LocalizationManager:
                 "invalid_file": "ERROR: Archivo inválido.",
                 "zoom_in": "Acercar (Zoom In)",
                 "zoom_out": "Alejar (Zoom Out)",
+
+                # Tab 4: Convert
+                "tab_convert": "4. Convertir a JPG",
+                "label_convert_img": "SELECCIONAR IMAGEN:",
+                "label_quality": "Calidad (0-100):",
+                "btn_convert": "CONVERTIR",
+                "log_convert_ready": "Selecciona imagen y calidad.",
+                "log_convert_start": "--- CONVIRTIENDO ---",
 
                 # Tab 1: Denoise
                 "label_frames_folder": "CARPETA DE FRAMES:",

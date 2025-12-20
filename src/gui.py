@@ -61,6 +61,7 @@ class ModernDenoiseApp(ctk.CTk):
         self.temp_output_denoise = os.path.join(tempfile.gettempdir(), "temp_denoise.png")
         self.temp_output_upscale = os.path.join(tempfile.gettempdir(), "temp_upscale.png")
         self.temp_output_enhance = os.path.join(tempfile.gettempdir(), "temp_enhance.png")
+        self.temp_output_convert = os.path.join(tempfile.gettempdir(), "temp_convert.jpg")
 
         # --- HEADER / SETTINGS ---
         # Container for language selection
@@ -83,12 +84,15 @@ class ModernDenoiseApp(ctk.CTk):
         # Add tabs (referenced for updates)
         self.tab_denoise = self.tabview.add(loc.get("tab_denoise"))
         self.tab_ai = self.tabview.add(loc.get("tab_upscale"))
+
         self.tab_enhance = self.tabview.add(loc.get("tab_enhance"))
+        self.tab_convert = self.tabview.add(loc.get("tab_convert"))
 
         # Initialize Tabs
         self.setup_denoise_tab()
         self.setup_ai_tab()
         self.setup_enhance_tab()
+        self.setup_convert_tab()
 
     def change_language(self, choice):
         # Update localization instance
@@ -143,7 +147,15 @@ class ModernDenoiseApp(ctk.CTk):
         self.entry_enhance.configure(placeholder_text=loc.get("placeholder_image"))
         self.btn_browse_enhance.configure(text=loc.get("browse"))
         self.lbl_sharpness_title.configure(text=loc.get("label_sharpness"))
+        self.lbl_sharpness_title.configure(text=loc.get("label_sharpness"))
         self.btn_enhance.configure(text=loc.get("btn_apply"))
+        
+        # Convert Tab
+        self.lbl_convert_img.configure(text=loc.get("label_convert_img"))
+        self.entry_convert.configure(placeholder_text=loc.get("placeholder_image"))
+        self.btn_browse_convert.configure(text=loc.get("browse"))
+        self.lbl_quality_title.configure(text=loc.get("label_quality"))
+        self.btn_convert.configure(text=loc.get("btn_convert"))
 
 
     # ==========================
@@ -230,7 +242,7 @@ class ModernDenoiseApp(ctk.CTk):
                 static_mode=is_static, 
                 log_callback=lambda m: self.after(0, self.log_denoise, m)
             )
-            self.after(0, lambda: self.save_result(self.temp_output_denoise, f"{os.path.basename(in_folder)}_cleaned.png", self.log_denoise))
+            self.after(0, lambda: self.save_result(self.temp_output_denoise, f"{os.path.basename(in_folder)}_denoised.png", self.log_denoise))
         except Exception as e:
             self.after(0, self.log_denoise, loc.get("error") + str(e))
         finally:
@@ -346,6 +358,12 @@ class ModernDenoiseApp(ctk.CTk):
 
     def run_upscale(self, in_file, model_key, target_height=0):
         try:
+            # Determine suffix based on target resolution
+            res_suffix = "_4x"
+            if target_height == 2160: res_suffix = "_4k"
+            elif target_height == 1440: res_suffix = "_1440p"
+            elif target_height == 1080: res_suffix = "_1080p"
+
             # External RealESRGAN (Anime or General)
             if model_key in ["anime", "general"]:
                 self.after(0, self.log_ai, loc.get("log_ncnn_start", model_key.upper()))
@@ -366,7 +384,7 @@ class ModernDenoiseApp(ctk.CTk):
                 )
                 
                 self.after(0, self.log_ai, loc.get("success"))
-                self.after(0, lambda: self.save_result(self.temp_output_upscale, f"{os.path.basename(in_file).split('.')[0]}_{model_key}4x.png", self.log_ai))
+                self.after(0, lambda: self.save_result(self.temp_output_upscale, f"{os.path.basename(in_file).split('.')[0]}_{model_key}{res_suffix}.png", self.log_ai))
             
             # OpenCV (Pure Python)
             else:
@@ -381,7 +399,7 @@ class ModernDenoiseApp(ctk.CTk):
                 if os.path.exists(self.temp_output_upscale): os.remove(self.temp_output_upscale)
                 cv2.imwrite(self.temp_output_upscale, result)
                 self.after(0, self.log_ai, loc.get("success"))
-                self.after(0, lambda: self.save_result(self.temp_output_upscale, f"{os.path.basename(in_file).split('.')[0]}_{model_key}_x4.png", self.log_ai))
+                self.after(0, lambda: self.save_result(self.temp_output_upscale, f"{os.path.basename(in_file).split('.')[0]}_{model_key}{res_suffix}.png", self.log_ai))
 
         except Exception as e:
             self.after(0, self.log_ai, loc.get("error") + str(e))
@@ -485,11 +503,99 @@ class ModernDenoiseApp(ctk.CTk):
             cv2.imwrite(self.temp_output_enhance, img)
             
             self.after(0, self.log_fx, loc.get("success"))
-            self.after(0, lambda: self.save_result(self.temp_output_enhance, f"{os.path.basename(in_file).split('.')[0]}_HD.png", self.log_fx))
+            self.after(0, lambda: self.save_result(self.temp_output_enhance, f"{os.path.basename(in_file).split('.')[0]}_enhanced.png", self.log_fx))
         except Exception as e:
             self.after(0, self.log_fx, loc.get("error") + str(e))
         finally:
             self.after(0, lambda: [self.btn_enhance.configure(state="normal", text=loc.get("btn_apply")), setattr(self, 'is_processing', False)])
+
+
+
+    # ==========================
+    # TAB 4: CONVERT (PNG -> JPG)
+    # ==========================
+    def setup_convert_tab(self):
+        tab = self.tab_convert
+        tab.grid_columnconfigure(0, weight=1)
+        tab.grid_rowconfigure(3, weight=1)
+
+        self.file_input_convert = ctk.StringVar()
+        self.quality_val = ctk.DoubleVar(value=95)
+
+        # 1. Input
+        self.lbl_convert_img = ctk.CTkLabel(tab, text=loc.get("label_convert_img"), font=self.FONTS["label"], text_color=self.COLORS["text_label"])
+        self.lbl_convert_img.grid(row=0, column=0, sticky="w", padx=10, pady=(10, 5))
+        
+        input_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        input_frame.grid(row=1, column=0, sticky="ew", padx=10)
+        
+        self.entry_convert = ctk.CTkEntry(input_frame, textvariable=self.file_input_convert, placeholder_text=loc.get("placeholder_image"), height=35, font=self.FONTS["entry"])
+        self.entry_convert.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        
+        self.btn_browse_convert = ctk.CTkButton(input_frame, text=loc.get("browse"), command=lambda: self.browse_file(self.file_input_convert), width=90, height=35, fg_color=self.COLORS["input_bg"])
+        self.btn_browse_convert.pack(side="right")
+
+        # 2. Controls
+        ctrl_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        ctrl_frame.grid(row=2, column=0, sticky="ew", padx=10, pady=15)
+        
+        # Quality Slider
+        sl_frame = ctk.CTkFrame(ctrl_frame, fg_color="transparent")
+        sl_frame.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        
+        self.lbl_quality_title = ctk.CTkLabel(sl_frame, text=loc.get("label_quality"), font=("Roboto", 11))
+        self.lbl_quality_title.pack(anchor="w")
+        self.lbl_quality = ctk.CTkLabel(sl_frame, text="95", font=("Roboto", 11, "bold"), text_color=self.COLORS["accent_fx"])
+        self.lbl_quality.pack(side="right", anchor="e")
+        
+        self.slider_quality = ctk.CTkSlider(sl_frame, from_=0, to=100, variable=self.quality_val, number_of_steps=100, 
+                                          progress_color=self.COLORS["accent_fx"], button_color=self.COLORS["accent_fx"], 
+                                          button_hover_color=self.COLORS["accent_fx_hover"], 
+                                          command=lambda v: self.lbl_quality.configure(text=f"{int(v)}"))
+        self.slider_quality.set(95)
+        self.slider_quality.pack(fill="x", pady=5)
+
+        # Convert Button
+        self.btn_convert = ctk.CTkButton(ctrl_frame, text=loc.get("btn_convert"), command=self.start_convert, width=120, height=45, font=self.FONTS["button"], fg_color=self.COLORS["accent"], hover_color=self.COLORS["accent_hover"])
+        self.btn_convert.pack(side="right")
+
+        # 3. Log
+        self.log_convert_box = ctk.CTkTextbox(tab, fg_color=self.COLORS["log_bg"], text_color=self.COLORS["text_log"], font=self.FONTS["log"])
+        self.log_convert_box.grid(row=3, column=0, sticky="nsew", padx=10, pady=(0, 10))
+        self.log_convert(loc.get("log_convert_ready"))
+
+    def log_convert(self, msg):
+        self._log(self.log_convert_box, msg)
+
+    def start_convert(self):
+        if self.is_processing: return
+        in_file = self.file_input_convert.get()
+        if not in_file or not os.path.exists(in_file): return self.log_convert(loc.get("invalid_file"))
+        
+        self.is_processing = True
+        self.btn_convert.configure(state="disabled", text="...")
+        self.log_convert_box.delete("1.0", "end")
+        self.log_convert(loc.get("log_convert_start"))
+        threading.Thread(target=self.run_convert, args=(in_file,)).start()
+
+    def run_convert(self, in_file):
+        try:
+            img = cv2.imread(in_file)
+            if img is None: raise Exception("Read Error.")
+            
+            quality = int(self.quality_val.get())
+            
+            if os.path.exists(self.temp_output_convert): os.remove(self.temp_output_convert)
+            
+            # Save to temporary JPG
+            cv2.imwrite(self.temp_output_convert, img, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+            
+            self.after(0, self.log_convert, loc.get("success"))
+            self.after(0, lambda: self.save_result(self.temp_output_convert, f"{os.path.basename(in_file).split('.')[0]}.jpg", self.log_convert))
+        except Exception as e:
+            self.after(0, self.log_convert, loc.get("error") + str(e))
+        finally:
+            self.after(0, lambda: [self.btn_convert.configure(state="normal", text=loc.get("btn_convert")), setattr(self, 'is_processing', False)])
 
 
     # ==========================
