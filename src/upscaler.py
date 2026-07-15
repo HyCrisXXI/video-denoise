@@ -15,6 +15,12 @@ class AIUpscaler:
             "algo": "fsrcnn",
             "scale": 4
         },
+        "fsrcnn_2x": {
+            "url": "https://github.com/Saafke/FSRCNN_Tensorflow/raw/master/models/FSRCNN_x2.pb",
+            "name": "FSRCNN_x2.pb",
+            "algo": "fsrcnn",
+            "scale": 2
+        },
         "edsr": {
             "url": "https://github.com/Saafke/EDSR_Tensorflow/raw/master/models/EDSR_x4.pb",
             "name": "EDSR_x4.pb",
@@ -76,6 +82,6 @@ class AIUpscaler:
                 aspect_ratio = w / h
                 new_width = int(target_height * aspect_ratio)
                 print(f"Resizing output from {w}x{h} to {new_width}x{target_height}...")
-                result = cv2.resize(result, (new_width, target_height), interpolation=cv2.INTER_AREA)
+                result = cv2.resize(result, (new_width, target_height), interpolation=cv2.INTER_LANCZOS4)
         
         return result

@@ -143,8 +143,7 @@ class AnimeUpscaler:
                     
                     log_callback(f"Resizing from {w}x{h} to {new_width}x{target_height}...")
                     
-                    # INTER_AREA is best for downscaling
-                    resized_img = cv2.resize(img, (new_width, target_height), interpolation=cv2.INTER_AREA)
+                    resized_img = cv2.resize(img, (new_width, target_height), interpolation=cv2.INTER_LANCZOS4)
                     cv2.imwrite(output_path, resized_img)
                     
             except Exception as e:

@@ -136,6 +136,7 @@ class ModernDenoiseApp(ctk.CTk):
             loc.get("model_anime"),
             loc.get("model_general"),
             loc.get("model_fsrcnn"),
+            loc.get("model_fsrcnn_2x"),
             loc.get("model_edsr")
         ]
         self.model_selector.configure(values=new_models)
@@ -295,6 +296,7 @@ class ModernDenoiseApp(ctk.CTk):
             loc.get("model_anime"),
             loc.get("model_general"),
             loc.get("model_fsrcnn"),
+            loc.get("model_fsrcnn_2x"),
             loc.get("model_edsr")
         ]
         self.model_selector = ctk.CTkOptionMenu(model_row, values=models, width=200, fg_color=self.COLORS["input_bg"], button_color=self.COLORS["accent_ai"], button_hover_color=self.COLORS["accent_ai_hover"])
@@ -339,6 +341,8 @@ class ModernDenoiseApp(ctk.CTk):
             model_key = "general"
         elif "EDSR" in mode_str:
             model_key = "edsr"
+        elif "2x" in mode_str or "2X" in mode_str:
+            model_key = "fsrcnn_2x"
         else:
             model_key = "fsrcnn"
 
